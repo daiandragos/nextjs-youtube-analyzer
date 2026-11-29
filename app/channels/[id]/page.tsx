@@ -50,7 +50,7 @@ const DetailsPage = async ({ params }: { params: Promise<{ id: string }> }) => {
         className="mt-10 flex w-full items-center justify-center rounded-xl bg-purple-900  px-6 py-3 text-lg font-semibold text-yellow-100 shadow-lg transition-all duration-200 hover:scale-105 hover:bg-purple-600 hover:shadow-xl"
         href={`/videos/${playlistId}`}
       >
-        Go watch some video statistics
+        Get some video statistics
       </Link>
     </div>
   );
