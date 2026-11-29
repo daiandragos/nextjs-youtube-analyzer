@@ -1,5 +1,11 @@
 import { Channel } from "@/types/video";
-import { Users, Eye, SquarePlay, CalendarDays } from "lucide-react";
+import {
+  Users,
+  Eye,
+  SquarePlay,
+  CalendarDays,
+  CalendarArrowUp,
+} from "lucide-react";
 
 export const getChannelStats = (channel: Channel) => {
   const stats = [];
@@ -10,7 +16,11 @@ export const getChannelStats = (channel: Channel) => {
   const avgViewsPerSub = Math.floor(
     Number(viewCount) / Number(subscriberCount),
   );
-
+  const channelDays = Math.floor(
+    (new Date().getTime() - new Date(channel.snippet.publishedAt).getTime()) /
+      (1000 * 60 * 60 * 24),
+  );
+  const uploadFrequency = (Number(videoCount) / channelDays) * 30.436875;
   stats.push({
     title: "Created",
     value: new Date(channel.snippet.publishedAt).toLocaleDateString("en-US", {
@@ -49,6 +59,12 @@ export const getChannelStats = (channel: Channel) => {
     title: "Avg Views/Sub",
     value: new Intl.NumberFormat("en-US").format(avgViewsPerSub),
     icon: <Eye />,
+  });
+
+  stats.push({
+    title: "Frequency",
+    value: uploadFrequency.toFixed(2) + " vids/mo",
+    icon: <CalendarArrowUp />,
   });
 
   return stats;
