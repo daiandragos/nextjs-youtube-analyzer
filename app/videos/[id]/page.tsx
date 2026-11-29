@@ -1,4 +1,4 @@
-import VideoCard from "@/components/videos/VideoCard";
+import VideoCard from "@/components/videos/video-card";
 import {
   getAllVideos,
   getOldestVideo,
@@ -54,7 +54,7 @@ const Videos = async ({ params }: { params: Promise<{ id: string }> }) => {
 
   return (
     <>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4 max-w-[85%] md:max-w-[90%] lg:max-w-[95%] mx-auto">
         {videoCards.map((videoCard, index) => (
           <VideoCard
             key={index}
