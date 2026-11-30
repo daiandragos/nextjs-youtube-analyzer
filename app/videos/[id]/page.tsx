@@ -1,9 +1,11 @@
 import VideoCard from "@/components/videos/video-card";
+import UploadPatterns from "@/components/videos/upload-patterns";
 import {
   getAllVideos,
   getOldestVideo,
   getNewestVideo,
   getPopularVideos,
+  getUploadPatterns,
 } from "@/lib/youtube";
 
 const Videos = async ({ params }: { params: Promise<{ id: string }> }) => {
@@ -20,33 +22,33 @@ const Videos = async ({ params }: { params: Promise<{ id: string }> }) => {
 
   const videoCards = [
     {
-      title: "Newest Video",
+      title: "Newest",
       videoTitle: newestVideo?.snippet.title,
       videoId: newestVideo?.contentDetails.videoId,
     },
     {
-      title: "Oldest Video",
+      title: "Oldest",
       videoTitle: oldestVideo?.snippet.title,
       videoId: oldestVideo?.contentDetails.videoId,
     },
 
     {
-      title: "Most Popular Video",
+      title: "Most Popular",
       videoTitle: mostPopularVideo?.snippet.title,
       videoId: mostPopularVideo?.id,
     },
     {
-      title: "Most Viewed Video",
+      title: "Most Viewed",
       videoTitle: mostViewedVideo?.snippet.title,
       videoId: mostViewedVideo?.id,
     },
     {
-      title: "Most Liked Video",
+      title: "Most Liked",
       videoTitle: mostLikedVideo?.snippet.title,
       videoId: mostLikedVideo?.id,
     },
     {
-      title: "Most Commented Video",
+      title: "Most Commented",
       videoTitle: mostCommentedVideo?.snippet.title,
       videoId: mostCommentedVideo?.id,
     },
@@ -54,6 +56,7 @@ const Videos = async ({ params }: { params: Promise<{ id: string }> }) => {
 
   return (
     <>
+      <UploadPatterns patterns={getUploadPatterns(videos)} />
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4 max-w-[85%] md:max-w-[90%] lg:max-w-[95%] mx-auto">
         {videoCards.map((videoCard, index) => (
           <VideoCard
