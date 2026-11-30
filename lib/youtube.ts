@@ -56,6 +56,18 @@ export function getNewestVideo(videos: Video[]) {
   return newestVideo;
 }
 
+export function getUploadPatterns(videos: Video[]) {
+  // create an array of 7 elements, each representing a day of the week, initialized to 0
+  let uploadPatterns: number[] = [0, 0, 0, 0, 0, 0, 0];
+  for (const video of videos) {
+    const datePublished = new Date(video.snippet.publishedAt);
+    const dayOfWeek = datePublished.getUTCDay();
+    uploadPatterns[dayOfWeek]++;
+  }
+
+  return uploadPatterns;
+}
+
 // popular videos
 export async function getPopularVideos(videos: Video[]) {
   let mostViewedVideo: Video | null = null;
@@ -106,7 +118,6 @@ export async function getPopularVideos(videos: Video[]) {
     if (popularityScore > highestPopularityScore) {
       highestPopularityScore = popularityScore;
       mostPopularVideo = videoData;
-      console.log(highestPopularityScore, "highestPopularityScore");
     }
   }
 
