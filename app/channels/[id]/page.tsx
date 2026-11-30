@@ -31,14 +31,18 @@ const DetailsPage = async ({ params }: { params: Promise<{ id: string }> }) => {
   const countryCode = channel?.snippet?.country;
 
   const playlistId = channel.contentDetails.relatedPlaylists.uploads;
+
+  const bannerUrl = channel?.brandingSettings?.image?.bannerExternalUrl;
+
+  const highResBannerUrl = bannerUrl
+    ? `${bannerUrl}=w2276`
+    : channel?.snippet?.thumbnails?.high?.url;
+
   return (
     <div className="container mx-auto p-4">
       <Header
-        bannerUrl={
-          channel?.brandingSettings?.image?.bannerExternalUrl ||
-          channel?.snippet?.thumbnails?.high?.url
-        }
-        profileUrl={channel?.snippet?.thumbnails?.high?.url}
+        bannerUrl={highResBannerUrl}
+        profileUrl={channel?.snippet?.thumbnails?.medium?.url}
       />
       <Title
         title={channel?.snippet?.title || "N/A"}
