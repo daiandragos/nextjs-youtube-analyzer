@@ -99,50 +99,60 @@ export async function getPopularVideos(videos: Video[]) {
   let highestCommentCount = 0;
   let highestPopularityScore = 0;
 
-  for (const video of videos) {
-    const videoId = video.contentDetails.videoId;
+  const videoIds = videos.map((video) => video.contentDetails.videoId);
+
+  const batchSize = 50; // YouTube API allows a maximum of 50 video IDs per request
+  const batches: string[][] = [];
+  for (let i = 0; i < videoIds.length; i += batchSize) {
+    batches.push(videoIds.slice(i, i + batchSize));
+  }
+
+  for (const batch of batches) {
     const apiKey = process.env.YOUTUBE_API_KEY!;
 
     const url = new URL("https://www.googleapis.com/youtube/v3/videos");
 
     url.searchParams.set("part", "snippet,statistics,contentDetails");
-    url.searchParams.set("id", videoId);
+    url.searchParams.set("id", batch.join(","));
     url.searchParams.set("key", apiKey);
 
     const data = await youtubeFetch<VideosResponse>(url);
 
-    const videoData = data.items?.[0];
-    const stats = videoData?.statistics;
-
-    if (!videoData || !stats) continue;
-
-    const views = Number(stats.viewCount ?? 0);
-    const likes = Number(stats.likeCount ?? 0);
-    const comments = Number(stats.commentCount ?? 0);
-
-    if (views > highestViewCount) {
-      mostViewedVideo = videoData;
-      highestViewCount = views;
-      // console.log(highestViewCount, "highestViewCount");
-    }
-    if (likes > highestLikeCount) {
-      mostLikedVideo = videoData;
-      highestLikeCount = likes;
-      // console.log(highestLikeCount, "highestLikeCount");
+    if (!Array.isArray(data.items)) {
+      throw new Error("Invalid video statistics response");
     }
 
-    if (comments > highestCommentCount) {
-      mostCommentedVideo = videoData;
-      highestCommentCount = comments;
-      // console.log(highestCommentCount, "highestcommentCount");
-    }
+    for (const videoData of data.items) {
+      const stats = videoData.statistics;
 
-    // calculate popularity score based on views, likes, and comments
-    const popularityScore = views > 0 ? ((likes + comments) / views) * 100 : 0;
+      if (!stats) continue;
 
-    if (popularityScore > highestPopularityScore) {
-      highestPopularityScore = popularityScore;
-      mostPopularVideo = videoData;
+      const views = Number(stats.viewCount ?? 0);
+      const likes = Number(stats.likeCount ?? 0);
+      const comments = Number(stats.commentCount ?? 0);
+
+      if (views > highestViewCount) {
+        mostViewedVideo = videoData;
+        highestViewCount = views;
+      }
+      if (likes > highestLikeCount) {
+        mostLikedVideo = videoData;
+        highestLikeCount = likes;
+      }
+
+      if (comments > highestCommentCount) {
+        mostCommentedVideo = videoData;
+        highestCommentCount = comments;
+      }
+
+      // calculate popularity score based on views, likes, and comments
+      const popularityScore =
+        views > 0 ? ((likes + comments) / views) * 100 : 0;
+
+      if (popularityScore > highestPopularityScore) {
+        highestPopularityScore = popularityScore;
+        mostPopularVideo = videoData;
+      }
     }
   }
 
