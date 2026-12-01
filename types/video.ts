@@ -40,10 +40,12 @@ export type Channel = {
   snippet: {
     title: string;
     publishedAt: Date;
+    country?: string;
     thumbnails: {
       high: {
         url: string;
       };
+      medium: { url: string };
     };
   };
   statistics: {
@@ -51,4 +53,12 @@ export type Channel = {
     subscriberCount: any;
     videoCount: any;
   };
+};
+
+export type ChannelDetailsResponse = {
+  items: Channel[];
+};
+
+export type VideosResponse = {
+  items: Video[];
 };

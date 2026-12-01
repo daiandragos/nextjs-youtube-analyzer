@@ -1,30 +1,50 @@
-import { Video } from "@/types/video";
+import { ChannelDetailsResponse, Video, VideosResponse } from "@/types/video";
+import { youtubeFetch } from "./youtube-fetch";
+
+type PlaylistItemsResponse = {
+  items: Video[];
+  nextPageToken?: string;
+};
+
 const API_KEY = process.env.YOUTUBE_API_KEY;
 
 export async function getChannelDetails(channelId: string) {
-  const response = await fetch(
-    `https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics,contentDetails,brandingSettings&id=${channelId}&key=${API_KEY}`,
+  const url = new URL(`${process.env.YOUTUBE_API_URL}/channels`);
+
+  url.searchParams.set(
+    "part",
+    "snippet,statistics,contentDetails,brandingSettings",
   );
+  url.searchParams.set("id", channelId);
+  url.searchParams.set("key", API_KEY!);
 
-  if (!response.ok) {
-    throw new Error("Failed to fetch channel");
-  }
-
-  return response.json();
+  return youtubeFetch<ChannelDetailsResponse>(url);
 }
 
 export async function getAllVideos(playlistId: string) {
-  let videos: Video[] = [];
+  const videos: Video[] = [];
   let nextPageToken = "";
 
   do {
-    const url = `${process.env.YOUTUBE_API_URL}/playlistItems?part=snippet,contentDetails&playlistId=${playlistId}&maxResults=50&pageToken=${nextPageToken}&key=${process.env.YOUTUBE_API_KEY}`;
-    const response = await fetch(url);
-    const data = await response.json();
+    const url = new URL(`${process.env.YOUTUBE_API_URL}/playlistItems`);
+
+    url.searchParams.set("part", "snippet,contentDetails");
+    url.searchParams.set("playlistId", playlistId);
+    url.searchParams.set("maxResults", "50");
+    url.searchParams.set("key", API_KEY!);
+
+    if (nextPageToken) {
+      url.searchParams.set("pageToken", nextPageToken);
+    }
+
+    const data = await youtubeFetch<PlaylistItemsResponse>(url);
+
+    if (!Array.isArray(data.items)) {
+      throw new Error("Invalid playlist response");
+    }
 
     videos.push(...data.items);
-
-    nextPageToken = data.nextPageToken || "";
+    nextPageToken = data.nextPageToken ?? "";
   } while (nextPageToken);
 
   return videos;
@@ -89,31 +109,36 @@ export async function getPopularVideos(videos: Video[]) {
     url.searchParams.set("id", videoId);
     url.searchParams.set("key", apiKey);
 
-    const response = await fetch(url);
-    const data = await response.json();
+    const data = await youtubeFetch<VideosResponse>(url);
 
     const videoData = data.items?.[0];
     const stats = videoData?.statistics;
-    if (parseInt(stats.viewCount) > highestViewCount) {
+
+    if (!videoData || !stats) continue;
+
+    const views = Number(stats.viewCount ?? 0);
+    const likes = Number(stats.likeCount ?? 0);
+    const comments = Number(stats.commentCount ?? 0);
+
+    if (views > highestViewCount) {
       mostViewedVideo = videoData;
-      highestViewCount = stats.viewCount;
+      highestViewCount = views;
       // console.log(highestViewCount, "highestViewCount");
     }
-    if (parseInt(stats.likeCount) > highestLikeCount) {
+    if (likes > highestLikeCount) {
       mostLikedVideo = videoData;
-      highestLikeCount = stats.likeCount;
+      highestLikeCount = likes;
       // console.log(highestLikeCount, "highestLikeCount");
     }
 
-    if (parseInt(stats.commentCount) > highestCommentCount) {
+    if (comments > highestCommentCount) {
       mostCommentedVideo = videoData;
-      highestCommentCount = stats.commentCount;
+      highestCommentCount = comments;
       // console.log(highestCommentCount, "highestcommentCount");
     }
 
     // calculate popularity score based on views, likes, and comments
-    const popularityScore =
-      ((stats.likeCount + stats.commentCount) / stats.viewCount) * 100;
+    const popularityScore = views > 0 ? ((likes + comments) / views) * 100 : 0;
 
     if (popularityScore > highestPopularityScore) {
       highestPopularityScore = popularityScore;

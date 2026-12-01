@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { getChannelDetails } from "@/lib/youtube";
-import { toast } from "sonner";
+import { notFound } from "next/navigation";
 import Header from "@/components/channels/header";
 import Title from "@/components/channels/title";
 import Stats from "@/components/channels/stats";
+import { YouTubeApiError } from "@/lib/errors/youtube-api-error";
+import QuotaExceeded from "@/components/errors/quota-exceeded";
 
 const DetailsPage = async ({ params }: { params: Promise<{ id: string }> }) => {
   const { id } = await params;
@@ -12,15 +14,19 @@ const DetailsPage = async ({ params }: { params: Promise<{ id: string }> }) => {
   try {
     details = await getChannelDetails(id);
   } catch (error) {
-    console.error("Error fetching channel details:", error);
+    if (error instanceof YouTubeApiError && error.reason === "quotaExceeded") {
+      return <QuotaExceeded />;
+    }
+
+    throw error;
   }
 
-  if (!details || !details.items || details.items.length === 0) {
-    toast.error("Failed to load channel details", {
-      description: "An error occurred while fetching the channel details.",
-      position: "top-center",
-    });
-    return;
+  if (!Array.isArray(details.items)) {
+    throw new Error("Invalid channel response");
+  }
+
+  if (details.items.length === 0) {
+    notFound();
   }
 
   const channel = details.items[0];
