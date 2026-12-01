@@ -18,7 +18,7 @@ export async function getChannelDetails(channelId: string) {
   url.searchParams.set("id", channelId);
   url.searchParams.set("key", API_KEY!);
 
-  return youtubeFetch<ChannelDetailsResponse>(url);
+  return youtubeFetch<ChannelDetailsResponse>(url, 3600);
 }
 
 export async function getAllVideos(playlistId: string) {
@@ -37,7 +37,7 @@ export async function getAllVideos(playlistId: string) {
       url.searchParams.set("pageToken", nextPageToken);
     }
 
-    const data = await youtubeFetch<PlaylistItemsResponse>(url);
+    const data = await youtubeFetch<PlaylistItemsResponse>(url, 3600);
 
     if (!Array.isArray(data.items)) {
       throw new Error("Invalid playlist response");
@@ -94,7 +94,7 @@ async function fetchVideoBatch(batch: string[]) {
   url.searchParams.set("id", batch.join(","));
   url.searchParams.set("key", API_KEY!);
 
-  const data = await youtubeFetch<VideosResponse>(url);
+  const data = await youtubeFetch<VideosResponse>(url, 1800);
 
   if (!Array.isArray(data.items)) {
     throw new Error("Invalid video statistics response");
