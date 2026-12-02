@@ -22,7 +22,7 @@ const RandomAnalyzerButton = () => {
           size="lg"
           onClick={handleRandomChannel}
         >
-          I'm feeling lucky
+          I&apos;m feeling lucky
         </Button>
       </TooltipTrigger>
       <TooltipContent className="bg-purple-700 rounded-2xl">

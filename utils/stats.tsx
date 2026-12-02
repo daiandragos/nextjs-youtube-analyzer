@@ -33,19 +33,23 @@ export const getChannelStats = (channel: Channel) => {
 
   stats.push({
     title: "Videos",
-    value: new Intl.NumberFormat("en-US").format(channel.statistics.videoCount),
+    value: new Intl.NumberFormat("en-US").format(
+      Number(channel.statistics.videoCount),
+    ),
     icon: <SquarePlay />,
   });
 
   stats.push({
     title: "Subscribers",
-    value: new Intl.NumberFormat("en-US").format(subscriberCount),
+    value: new Intl.NumberFormat("en-US").format(Number(subscriberCount)),
     icon: <Users />,
   });
 
   stats.push({
     title: "Total Views",
-    value: new Intl.NumberFormat("en-US").format(channel.statistics.viewCount),
+    value: new Intl.NumberFormat("en-US").format(
+      Number(channel.statistics.viewCount),
+    ),
     icon: <Eye />,
   });
 
