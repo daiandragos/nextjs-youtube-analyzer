@@ -49,9 +49,9 @@ export type Channel = {
     };
   };
   statistics: {
-    viewCount: any;
-    subscriberCount: any;
-    videoCount: any;
+    viewCount: string;
+    subscriberCount: string;
+    videoCount: string;
   };
 };
 

@@ -21,35 +21,6 @@ export async function getChannelDetails(channelId: string) {
   return youtubeFetch<ChannelDetailsResponse>(url, 3600);
 }
 
-export async function getAllVideos(playlistId: string) {
-  const videos: Video[] = [];
-  let nextPageToken = "";
-
-  do {
-    const url = new URL(`${process.env.YOUTUBE_API_URL}/playlistItems`);
-
-    url.searchParams.set("part", "snippet,contentDetails");
-    url.searchParams.set("playlistId", playlistId);
-    url.searchParams.set("maxResults", "50");
-    url.searchParams.set("key", API_KEY!);
-
-    if (nextPageToken) {
-      url.searchParams.set("pageToken", nextPageToken);
-    }
-
-    const data = await youtubeFetch<PlaylistItemsResponse>(url, 3600);
-
-    if (!Array.isArray(data.items)) {
-      throw new Error("Invalid playlist response");
-    }
-
-    videos.push(...data.items);
-    nextPageToken = data.nextPageToken ?? "";
-  } while (nextPageToken);
-
-  return videos;
-}
-
 export function getOldestVideo(videos: Video[]) {
   let oldestVideo: Video | null = null;
   let oldestDate = new Date(Date.now());
@@ -78,7 +49,7 @@ export function getNewestVideo(videos: Video[]) {
 
 export function getUploadPatterns(videos: Video[]) {
   // create an array of 7 elements, each representing a day of the week, initialized to 0
-  let uploadPatterns: number[] = [0, 0, 0, 0, 0, 0, 0];
+  const uploadPatterns: number[] = [0, 0, 0, 0, 0, 0, 0];
   for (const video of videos) {
     const datePublished = new Date(video.snippet.publishedAt);
     const dayOfWeek = datePublished.getUTCDay();
@@ -103,8 +74,7 @@ async function fetchVideoBatch(batch: string[]) {
   return data.items;
 }
 
-// popular videos
-export async function getPopularVideos(videos: Video[]) {
+function getAllVideoStats(allVideoDetails: Video[]) {
   let mostViewedVideo: Video | null = null;
   let mostLikedVideo: Video | null = null;
   let mostCommentedVideo: Video | null = null;
@@ -113,28 +83,6 @@ export async function getPopularVideos(videos: Video[]) {
   let highestLikeCount = 0;
   let highestCommentCount = 0;
   let highestPopularityScore = 0;
-
-  const videoIds = videos.map((video) => video.contentDetails.videoId);
-
-  const batchSize = 50; // YouTube API allows a maximum of 50 video IDs per request
-  const batches: string[][] = [];
-  for (let i = 0; i < videoIds.length; i += batchSize) {
-    batches.push(videoIds.slice(i, i + batchSize));
-  }
-
-  const concurrencyLimit = 10;
-  const allVideoDetails: Video[] = [];
-
-  for (let i = 0; i < batches.length; i += concurrencyLimit) {
-    const group = batches.slice(i, i + concurrencyLimit);
-
-    const results = await Promise.all(
-      group.map((batch) => fetchVideoBatch(batch)),
-    );
-
-    allVideoDetails.push(...results.flat());
-  }
-
   for (const videoData of allVideoDetails) {
     const stats = videoData.statistics;
 
@@ -173,4 +121,63 @@ export async function getPopularVideos(videos: Video[]) {
     mostCommentedVideo,
     mostPopularVideo,
   };
+}
+
+export async function getAllVideosWithStats(playlistId: string) {
+  const videos: Video[] = [];
+  let pendingRequests: Promise<Video[]>[] = [];
+
+  const concurrencyLimit = 10;
+  const allVideoDetails: Video[] = [];
+
+  let nextPageToken = "";
+  try {
+    do {
+      const url = new URL(`${process.env.YOUTUBE_API_URL}/playlistItems`);
+
+      url.searchParams.set("part", "snippet,contentDetails");
+      url.searchParams.set("playlistId", playlistId);
+      url.searchParams.set("maxResults", "50");
+      url.searchParams.set("key", API_KEY!);
+
+      if (nextPageToken) {
+        url.searchParams.set("pageToken", nextPageToken);
+      }
+
+      const data = await youtubeFetch<PlaylistItemsResponse>(url, 3600);
+
+      if (!Array.isArray(data.items)) {
+        throw new Error("Invalid playlist response");
+      }
+
+      videos.push(...data.items);
+
+      const videoIds = data.items.map((video) => video.contentDetails.videoId);
+      if (videoIds.length > 0) {
+        const request = fetchVideoBatch(videoIds);
+
+        void request.catch(() => {});
+
+        pendingRequests.push(request);
+      }
+      if (pendingRequests.length >= concurrencyLimit) {
+        const results = await Promise.all(pendingRequests);
+        allVideoDetails.push(...results.flat());
+        pendingRequests = [];
+      }
+
+      nextPageToken = data.nextPageToken ?? "";
+    } while (nextPageToken);
+
+    const remainingResults = await Promise.all(pendingRequests);
+    allVideoDetails.push(...remainingResults.flat());
+
+    const videosWithStats = await getAllVideoStats(allVideoDetails);
+
+    return { videos, videosWithStats };
+  } catch (error) {
+    await Promise.allSettled(pendingRequests);
+
+    throw error;
+  }
 }
