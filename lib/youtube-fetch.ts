@@ -1,10 +1,18 @@
 import { YouTubeApiError } from "@/lib/errors/youtube-api-error";
 
-export async function youtubeFetch<T>(url: string | URL): Promise<T> {
+export async function youtubeFetch<T>(
+  url: string | URL,
+  revalidate?: number,
+): Promise<T> {
   let response: Response;
 
   try {
-    response = await fetch(url);
+    response = await fetch(
+      url,
+      revalidate !== undefined
+        ? { next: { revalidate } }
+        : { cache: "no-store" },
+    );
   } catch {
     throw new YouTubeApiError(
       "Unable to connect to YouTube API",
