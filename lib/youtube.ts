@@ -169,12 +169,17 @@ export async function getAllVideosWithStats(playlistId: string) {
       nextPageToken = data.nextPageToken ?? "";
     } while (nextPageToken);
 
-    const remainingResults = await Promise.all(pendingRequests);
-    allVideoDetails.push(...remainingResults.flat());
-
-    const videosWithStats = await getAllVideoStats(allVideoDetails);
-
-    return { videos, videosWithStats };
+    const videosWithStatsPromise = Promise.all(pendingRequests)
+      .then((remainingResults) => {
+        allVideoDetails.push(...remainingResults.flat());
+        return getAllVideoStats(allVideoDetails);
+      })
+      .catch(async (error) => {
+        await Promise.allSettled(pendingRequests);
+        throw error;
+      });
+    void videosWithStatsPromise.catch(() => {});
+    return { videos, videosWithStatsPromise };
   } catch (error) {
     await Promise.allSettled(pendingRequests);
 
